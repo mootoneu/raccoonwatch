@@ -104,7 +104,8 @@ public sealed class ProcessLauncher : IProcessLauncher
     private static string BuildScriptCommand(ProcessDefinition definition) =>
         $"{Quote(definition.CommandPath)} {definition.Arguments}".TrimEnd();
 
-    private static string ResolvePowerShellExecutable()
+    /// <summary>Returns the Windows PowerShell executable used to run .ps1 files.</summary>
+    public static string ResolvePowerShellExecutable()
     {
         var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var windowsPowerShell = Path.Combine(systemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");

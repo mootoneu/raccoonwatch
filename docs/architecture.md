@@ -50,8 +50,10 @@ D:\Projects\raccoonwatch\
 │   ├── github-mark.png         # GitHub icon used in the About window
 │   └── status-*.png            # 16x16 status icons used in tray menu items
 ├── scripts\
+│   ├── build-release.ps1      # Release single-file build used by in-app updates
 │   ├── generate-icon.ps1
-│   └── publish.ps1
+│   ├── publish.ps1
+│   └── update.ps1             # replace + restart the running executable
 ├── src\
 │   ├── raccoonwatch\
 │   │   ├── raccoonwatch.csproj # net10.0-windows, UseWindowsForms, embedded icons
@@ -74,7 +76,8 @@ D:\Projects\raccoonwatch\
 |---|---|
 | `Program` | Configure DI, logging, high-DPI mode, single-instance guard; start `ApplicationContext`; start autostart processes. |
 | `SingleInstanceGuard` | Named `Mutex` (`Local\raccoonwatch.singleinstance`). Second instance signals the first via a named pipe message `SHOW_MANAGE`, then exits. |
-| `TrayApplicationContext` | Owns `NotifyIcon`; builds context menu from settings and runtime states; handles double-click; coordinates showing/hiding forms; clean shutdown. |
+| `AppUpdateLauncher` | Walks up from the application directory to find the source checkout's `scripts/update.ps1`; builds and launches the hidden PowerShell updater with the current PID and executable path. |
+| `TrayApplicationContext` | Owns `NotifyIcon`; builds context menu from settings and runtime states; handles double-click; coordinates showing/hiding forms; clean shutdown; runs the in-app update flow. |
 | `ISettingsService` | Load/save `AppSettings`; validate and normalize definitions; raise `Changed`; atomic writes on explicit save. |
 | `JsonSettingsStore` | Schema-versioned serialize/deserialize with `System.Text.Json`; atomic temp-file + `File.Move(overwrite)`; creates defaults and backups on corrupt file. |
 | `IProcessManager` | Authoritative runtime state for definitions: start, stop, restart, start/stop all; periodic polling; emits `StateChanged`. |
@@ -205,16 +208,32 @@ A process that exits within the first poll after launch with a non-zero code is 
 - **Unit (xUnit):** settings round-trip/corrupt-file recovery, argument quoting and
   command construction, `ProcessKind` detection, status transitions, output ring
   buffer bounds, autostart value formatting (with an injectable registry abstraction),
-  and the control API (wire format, pipe client/server round trip, request dispatch, CLI
-  option parsing and uptime formatting) in `tests/raccoonwatch.Tests/ApiTests.cs`.
+  source-checkout discovery and update-script argument construction, and the control API
+  (wire format, pipe client/server round trip, request dispatch, CLI option parsing and
+  uptime formatting) in `tests/raccoonwatch.Tests/`.
 - **Integration/manual:** launch sample `.exe`, `.cmd`, `.ps1`; start/stop/restart from
   tray; kill a process externally and observe `Exited`; open output viewer; toggle both
-  autostart mechanisms; verify single instance and DPI scaling. The checklist is in
+  autostart mechanisms; run the in-app update from a source checkout; verify single
+  instance and DPI scaling. The checklist is in
   [`docs/test-checklist.md`](test-checklist.md).
 - **Release check:** `dotnet publish` single-file output launches on a clean Windows
   profile with the correct tray icon.
 
-## 12. Risks and mitigations
+## 12. In-app update
+
+- `AppUpdateLauncher.FindUpdateScript` walks up from `AppContext.BaseDirectory` looking
+  for `raccoonwatch.slnx` plus `scripts/update.ps1` and `scripts/build-release.ps1`.
+  Installed copies outside a checkout therefore get a disabled menu item.
+- The tray action confirms, optionally asks the normal stop-processes-on-exit question,
+  launches the hidden PowerShell updater, and exits through the normal shutdown path.
+- `scripts/update.ps1` publishes to a unique temporary staging directory so it can never
+  fight the running executable for a file lock. It waits for the old PID, backs up the
+  target to `<exe>.bak`, copies the new single-file executable into place and restarts
+  it. If anything fails it restarts the previous executable.
+- Progress is logged to
+  `%LOCALAPPDATA%\raccoonwatch\logs\raccoonwatch-update.log`.
+
+## 13. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|

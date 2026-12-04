@@ -10,7 +10,7 @@ Run against a build from `src/raccoonwatch/bin/Debug/net10.0-windows/raccoonwatc
 - [ ] Double-clicking the icon opens Manage Processes.
 - [ ] Each process row in the tray menu shows the matching 16×16 status icon
       (running/stopped/starting/stopping/exited/failed) beside its name.
-- [ ] Right-clicking shows Start All, Stop All, Manage Processes, Settings, About, Exit.
+- [ ] Right-clicking shows Start All, Stop All, Manage Processes, Settings, About, Update raccoonwatch, Exit.
 - [ ] A process submenu's `Open Project Folder` opens its working directory in Explorer
       (or the command file's directory when the working directory is blank).
 - [ ] A process with an update command shows an enabled `Update` item; running it launches
@@ -83,14 +83,30 @@ Run against a build from `src/raccoonwatch/bin/Debug/net10.0-windows/raccoonwatc
 - [ ] In Manage Processes, Delete removes the selected definition and Enter opens its edit dialog.
 - [ ] Status is understandable from text/glyphs, not color alone.
 
-## 8. Release build (Phase 9)
+## 8. In-app update
+
+- [ ] `scripts/build-release.ps1` produces `artifacts/build/win-x64/raccoonwatch.exe`.
+- [ ] From a source checkout, the tray menu shows an enabled `Update raccoonwatch…` item.
+- [ ] Choosing it asks for confirmation, then the tray icon disappears while the Release
+      executable is rebuilt.
+- [ ] A new tray icon appears automatically after the build, with the same settings and
+      the updated executable at the original path.
+- [ ] The previous executable is kept as `raccoonwatch.exe.bak`.
+- [ ] `%LOCALAPPDATA%\raccoonwatch\logs\raccoonwatch-update.log` records build, copy and
+      restart steps.
+- [ ] Running an installed copy outside a checkout (or not named `raccoonwatch.exe`) shows
+      a disabled `Update raccoonwatch…` item.
+- [ ] Simulate a build failure (for example, temporarily break a source file): the previous
+      executable is restarted and the failure is recorded in the update log.
+
+## 9. Release build (Phase 9)
 
 - [ ] `scripts/publish.ps1` produces a single-file exe in `artifacts/publish/win-x64`.
 - [ ] The published exe launches on a clean user profile with the correct tray icon.
 - [ ] The published exe can start/stop a sample process and save output.
 - [ ] The published exe shows artwork and GitHub icon in the About window (embedded resources).
 
-## 9. Local control API / companion CLI
+## 10. Local control API / companion CLI
 
 - [ ] With raccoonwatch running, `raccoonwatch-cli ping` prints `raccoonwatch is running.`
 - [ ] `raccoonwatch-cli list` lists every configured process with status, uptime and id.

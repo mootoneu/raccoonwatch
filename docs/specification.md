@@ -110,7 +110,7 @@ processes it started itself.
 - FR-5.3 Menu items are enabled/disabled based on current status (e.g. Stop disabled
   when stopped, View Output enabled when output exists).
 - FR-5.4 Below the process list: `Start All`, `Stop All`, separator,
-  `Manage Processes…`, `Settings…`, `About…`, separator, `Exit`.
+  `Manage Processes…`, `Settings…`, `About…`, separator, `Update raccoonwatch…`, `Exit`.
 - FR-5.5 Status glyphs/colors: green = Running, grey = Stopped, amber = Starting/
   Stopping, red = Exited/Failed. Tooltip on the icon summarizes counts.
 
@@ -172,6 +172,22 @@ processes it started itself.
   clickable link to `https://github.com/mootoneu/raccoonwatch.git` with a GitHub icon.
 - FR-11.3 Clicking the link opens the repository in the default browser. All artwork is
   embedded so the window works in single-file publishes.
+
+### FR-12 — In-app update (added after the original plan)
+
+- FR-12.1 The tray menu includes an `Update raccoonwatch…` action.
+- FR-12.2 The action is enabled only when the running process is `raccoonwatch.exe` and
+  a source checkout containing `raccoonwatch.slnx`, `scripts/update.ps1` and
+  `scripts/build-release.ps1` can be found by walking up from the application directory.
+- FR-12.3 After confirmation (including the normal stop-processes-on-exit confirmation),
+  the application launches `scripts/update.ps1` with its process id and executable path,
+  then exits normally.
+- FR-12.4 The update script builds a single-file Release executable with
+  `scripts/build-release.ps1`, waits for the old process to exit, backs up the previous
+  executable to `<exe>.bak`, replaces the executable and restarts it. If the build fails,
+  the previous executable is restarted.
+- FR-12.5 Progress and errors are written to
+  `%LOCALAPPDATA%\raccoonwatch\logs\raccoonwatch-update.log`.
 
 ## 4. Non-functional requirements
 
@@ -274,4 +290,5 @@ clicking the link opens the repository in the default browser.
   tracked or stopped; this limitation is documented in this specification.
 - The HKCU Run entry points to the executable in place; moving/deleting the executable
   requires re-running the toggle to repair the path.
-- No self-update mechanism in v1.
+- In-app updates require a local source checkout plus the .NET SDK and PowerShell; the
+  feature is unavailable for installed copies that are not next to a checkout.

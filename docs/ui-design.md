@@ -35,9 +35,17 @@ Status: Approved — reflects the implemented UI.
 │ Settings…                                 │
 │ About…                                    │
 ├───────────────────────────────────────────┤
+│ Update raccoonwatch…                      │
 │ Exit                                      │
 └───────────────────────────────────────────┘
 ```
+
+- `Update raccoonwatch…` is enabled only when the application runs from a source
+  checkout. It confirms, closes raccoonwatch, runs `scripts/update.ps1` (which rebuilds
+  the Release executable with `scripts/build-release.ps1`), replaces the current
+  executable, and restarts the application. A `.bak` copy of the previous executable is
+  kept and progress is logged to `%LOCALAPPDATA%\raccoonwatch\logs\raccoonwatch-update.log`.
+  It is disabled for installed copies and when the process is not `raccoonwatch.exe`.
 
 Per-process submenu (example for Running):
 

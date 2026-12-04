@@ -21,6 +21,8 @@ public sealed class TrayApplicationContext : ApplicationContext
     private readonly SingleInstanceGuard _instanceGuard;
     private readonly NotifyIcon _trayIcon;
     private readonly Control _invoker = new();
+    private readonly string? _updateScript;
+    private readonly bool _canUpdate;
 
     private ManageProcessesForm? _manageForm;
     private SettingsForm? _settingsForm;
@@ -43,6 +45,8 @@ public sealed class TrayApplicationContext : ApplicationContext
         _output = output;
         _logger = logger;
         _instanceGuard = instanceGuard;
+        _updateScript = AppUpdateLauncher.FindUpdateScript(AppContext.BaseDirectory);
+        _canUpdate = _updateScript is not null && IsRaccoonwatchExecutable(Environment.ProcessPath);
 
         _ = _invoker.Handle; // Force creation of the handle used for UI-thread marshalling.
 
@@ -127,24 +131,11 @@ public sealed class TrayApplicationContext : ApplicationContext
         });
     }
 
-    public async Task ExitApplicationAsync()
+    public async Task ExitApplicationAsync(bool confirmStopProcesses = true)
     {
-        if (_settings.Settings.StopProcessesOnExit)
+        if (confirmStopProcesses && !ConfirmStopProcessesOnExit())
         {
-            var running = _settings.Settings.Processes
-                .Count(p => IsActive(_processes.GetState(p.Id).Status));
-            if (running > 0)
-            {
-                var answer = MessageBox.Show(
-                    $"Exiting raccoonwatch will stop {running} running process(es). Continue?",
-                    "raccoonwatch",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (answer != DialogResult.Yes)
-                {
-                    return;
-                }
-            }
+            return;
         }
 
         try
@@ -160,6 +151,28 @@ public sealed class TrayApplicationContext : ApplicationContext
             _trayIcon.Visible = false;
             ExitThread();
         }
+    }
+
+    private bool ConfirmStopProcessesOnExit()
+    {
+        if (!_settings.Settings.StopProcessesOnExit)
+        {
+            return true;
+        }
+
+        var running = _settings.Settings.Processes
+            .Count(p => IsActive(_processes.GetState(p.Id).Status));
+        if (running == 0)
+        {
+            return true;
+        }
+
+        var answer = MessageBox.Show(
+            $"Exiting raccoonwatch will stop {running} running process(es). Continue?",
+            "raccoonwatch",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+        return answer == DialogResult.Yes;
     }
 
     protected override void Dispose(bool disposing)
@@ -188,6 +201,13 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private static bool IsActive(ProcessStatus status) =>
         status is ProcessStatus.Starting or ProcessStatus.Running or ProcessStatus.Stopping;
+
+    private static bool IsRaccoonwatchExecutable(string? processPath) =>
+        !string.IsNullOrWhiteSpace(processPath) &&
+        string.Equals(
+            Path.GetFileNameWithoutExtension(processPath),
+            AppPaths.ApplicationName,
+            StringComparison.OrdinalIgnoreCase);
 
     private void RebuildMenu(ContextMenuStrip menu)
     {
@@ -218,6 +238,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => ShowSettings()));
         menu.Items.Add(new ToolStripMenuItem("About…", null, (_, _) => ShowAbout()));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(BuildAppUpdateItem(_canUpdate, () => _ = UpdateRaccoonwatchAsync()));
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => _ = ExitApplicationAsync()));
     }
 
@@ -329,6 +350,64 @@ public sealed class TrayApplicationContext : ApplicationContext
             _logger.LogError(ex, "Could not run update command for '{Process}'.", definition.DisplayName);
             NotifyError($"Could not update '{definition.DisplayName}': {ex.Message}");
         }
+    }
+
+    /// <summary>Builds the application-level "Update raccoonwatch…" menu entry.</summary>
+    internal static ToolStripMenuItem BuildAppUpdateItem(bool available, Action update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        var item = new ToolStripMenuItem("Update raccoonwatch…")
+        {
+            Enabled = available,
+            ToolTipText = available
+                ? "Rebuild the Release executable from the local source checkout and restart raccoonwatch."
+                : "In-app updates are only available when running from a raccoonwatch source checkout."
+        };
+
+        if (available)
+        {
+            item.Click += (_, _) => update();
+        }
+
+        return item;
+    }
+
+    private async Task UpdateRaccoonwatchAsync()
+    {
+        var targetExe = Environment.ProcessPath;
+        if (_updateScript is null || !IsRaccoonwatchExecutable(targetExe))
+        {
+            NotifyError(
+                "In-app updates are only available when raccoonwatch.exe runs from a source checkout.");
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            "Build the latest source and restart raccoonwatch?\n\n" +
+            "raccoonwatch will close while the new executable is built.",
+            "raccoonwatch",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes || !ConfirmStopProcessesOnExit())
+        {
+            return;
+        }
+
+        try
+        {
+            using var process = AppUpdateLauncher.Launch(
+                _updateScript, Environment.ProcessId, targetExe!);
+            _logger.LogInformation("Started the raccoonwatch update script '{Script}'.", _updateScript);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not start the raccoonwatch update script.");
+            NotifyError($"Could not start the update: {ex.Message}");
+            return;
+        }
+
+        await ExitApplicationAsync(confirmStopProcesses: false);
     }
 
     /// <summary>Builds the per-process "Open Project Folder" menu entry.</summary>

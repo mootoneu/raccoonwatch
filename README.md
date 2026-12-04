@@ -50,6 +50,8 @@ sure you understand that behavior before use.
 - "Start raccoonwatch with Windows" toggle (per-user HKCU Run registry entry).
 - "Start with raccoonwatch" flag per process, honoring the configured start order.
 - Settings persisted as JSON in `%APPDATA%\raccoonwatch\settings.json`.
+- In-app update from a source checkout: the tray menu rebuilds the Release executable
+  with `scripts/build-release.ps1` and restarts raccoonwatch automatically.
 - Single instance; double-clicking the tray icon opens the process manager.
 - Local control API (named pipe) with a companion `raccoonwatch-cli` to query status/uptime
   and start, stop, restart or update processes from scripts — see
@@ -98,7 +100,17 @@ dotnet run --project src/raccoonwatch/raccoonwatch.csproj
 dotnet test
 ```
 
-Publishing:
+Building a release executable:
+
+```powershell
+./scripts/build-release.ps1                         # framework-dependent single file
+./scripts/build-release.ps1 -SelfContained -Version 1.2.0
+```
+
+Output goes to `artifacts/build/<runtime>/raccoonwatch.exe`. This is the script used by
+the tray menu's **Update raccoonwatch…** action.
+
+Publishing distributable artifacts:
 
 ```powershell
 ./scripts/publish.ps1                              # framework-dependent single file
@@ -108,6 +120,23 @@ Publishing:
 Output goes to `artifacts/publish/<runtime>/raccoonwatch.exe` (plus
 `raccoonwatch-cli.exe`); a zip containing both executables is written to
 `artifacts/raccoonwatch-<version>-<runtime>.zip` unless `-SkipZip` is used.
+
+## Updating raccoonwatch
+
+When raccoonwatch runs from a source checkout, the tray menu offers
+**Update raccoonwatch…**. The action:
+
+1. asks for confirmation;
+2. closes the current instance (honoring the normal exit behavior);
+3. runs `scripts/update.ps1`, which builds a fresh single-file Release executable with
+   `scripts/build-release.ps1`;
+4. replaces the current `raccoonwatch.exe` (keeping a `.bak` copy) and restarts the app.
+
+The update requires the .NET SDK and PowerShell on the machine and is intentionally
+unavailable for installed copies or when the process is not named `raccoonwatch.exe`.
+Progress and errors are written to
+`%LOCALAPPDATA%\raccoonwatch\logs\raccoonwatch-update.log`; if the build fails, the
+previous executable is restarted.
 
 To control a running instance from the command line:
 

@@ -163,4 +163,6 @@ Exit criterion: the user reviews and approves (or requests changes to) these doc
 
 Post-plan additions (requested after Phase 9): notification-area/window icon fix,
 About window, README creation disclaimer, GPL-3.0 `LICENSE`, Open log folder action,
-DataGridView Delete/Enter shortcuts, and a documentation refresh.
+DataGridView Delete/Enter shortcuts, a documentation refresh, the output-window action
+toolbar, and an in-app update that rebuilds the Release executable
+(`scripts/build-release.ps1`) and restarts raccoonwatch (`scripts/update.ps1`).
