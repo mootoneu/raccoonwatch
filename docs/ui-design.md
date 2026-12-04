@@ -139,6 +139,7 @@ double-buffered, alternating row colors.
 ┌──────────────────────────────────────────────────────────────┐
 │ Output — API server                                 _ □ X    │
 ├──────────────────────────────────────────────────────────────┤
+│ [icon] [Start] [Restart] [Stop] [Update]                     │
 │ Process: [API server ▼]  Font size: [11]  [Pause] [Clear]    │
 │                                             [Save…] [Close]  │
 ├──────────────────────────────────────────────────────────────┤
@@ -149,6 +150,9 @@ double-buffered, alternating row colors.
 └──────────────────────────────────────────────────────────────┘
 ```
 
+- The toolbar starts with the raccoon icon followed by `Start`, `Restart`, `Stop` and
+  `Update`, which act on the selected process and follow the same enabled-state rules as
+  the tray submenu. `Update` is disabled when the process has no update command.
 - Dark background (`#1E1E1E`), monospace font (Cascadia Mono / Consolas fallback),
   stdout light grey, stderr soft red, ANSI SGR colors parsed.
 - Auto-scroll follows tail until the user scrolls up (then a "Resume follow" hint) or

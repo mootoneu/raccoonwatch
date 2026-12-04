@@ -117,7 +117,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             if (!_outputForms.TryGetValue(definitionId, out var form) || form.IsDisposed)
             {
-                form = new ProcessOutputForm(_output, _settings);
+                form = new ProcessOutputForm(_output, _settings, _processes);
                 _outputForms[definitionId] = form;
             }
 

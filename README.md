@@ -45,7 +45,8 @@ sure you understand that behavior before use.
 - Adaptive polling: status is checked every 250 ms (default) for 2 minutes (default)
   after a Start/Stop/Restart, then returns to the normal 2 s interval.
 - Terminal-like output viewer with stdout/stderr coloring, ANSI colors, follow-tail,
-  pause, clear and save-to-file.
+  pause, clear and save-to-file, plus a toolbar with Start, Restart, Stop and Update
+  actions for the selected process.
 - "Start raccoonwatch with Windows" toggle (per-user HKCU Run registry entry).
 - "Start with raccoonwatch" flag per process, honoring the configured start order.
 - Settings persisted as JSON in `%APPDATA%\raccoonwatch\settings.json`.

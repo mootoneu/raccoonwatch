@@ -480,6 +480,32 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public void ProcessOutputForm_ToolbarOrdersIconAndProcessActions()
+    {
+        var definition = new ProcessDefinition
+        {
+            DisplayName = "Worker",
+            CommandPath = Path.Combine(_directory, "worker.ps1"),
+            UpdateCommandPath = Path.Combine(_directory, "update.ps1")
+        };
+        var settings = CreateSettings();
+        settings.AddOrUpdate(definition);
+
+        using var output = new FakeOutputStore();
+        using var form = new ProcessOutputForm(output, settings, new FakeProcessManager());
+        form.SetProcess(definition.Id);
+
+        var toolbar = form.Controls.OfType<FlowLayoutPanel>().Single();
+        var controls = toolbar.Controls.Cast<Control>().Take(5).ToArray();
+
+        Assert.IsType<PictureBox>(controls[0]);
+        Assert.Equal("Start", controls[1].Text);
+        Assert.Equal("Restart", controls[2].Text);
+        Assert.Equal("Stop", controls[3].Text);
+        Assert.Equal("Update", controls[4].Text);
+    }
+
+    [Fact]
     public void ProcessEditForm_PopulatesAndKeepsUpdateFields()
     {
         var definition = new ProcessDefinition
@@ -573,6 +599,34 @@ public sealed class CoreTests : IDisposable
         {
             Enabled = enabled;
             ConfiguredPath = enabled ? WindowsRunRegistry.FormatValue(executablePath) : null;
+        }
+    }
+
+    private sealed class FakeOutputStore : IOutputStore
+    {
+        public event EventHandler<OutputBatchEventArgs>? OutputReceived;
+
+        public int HistoryLimit { get; set; }
+
+        public void Attach(Guid definitionId, System.Diagnostics.Process process)
+        {
+        }
+
+        public IReadOnlyList<OutputEntry> GetSnapshot(Guid definitionId) => [];
+
+        public void Append(Guid definitionId, OutputEntry entry) =>
+            OutputReceived?.Invoke(this, new OutputBatchEventArgs([entry]));
+
+        public void AddSeparator(Guid definitionId, string text)
+        {
+        }
+
+        public void Clear(Guid definitionId)
+        {
+        }
+
+        public void Dispose()
+        {
         }
     }
 
