@@ -65,7 +65,8 @@ sure you understand that behavior before use.
   uptime, exit code, last error and balloon notifications on failure.
 - JSON settings persistence with atomic writes and corrupt-file recovery.
 - Process engine for `.exe`, `.cmd`/`.bat` and `.ps1` with redirected stdout/stderr.
-- Full process dashboard with Add/Edit/Delete, validation, reordering and stop-on-delete.
+- Full process dashboard with Add/Edit/Delete, validation, reordering and stop-on-delete,
+  plus `Update` and `Upgrade` actions for the selected process.
 - Terminal-style output viewer with ANSI colors, font sizing, pause/follow and save-to-file.
 - Settings dialog with Windows-autostart toggle, path-mismatch warning and one-click repair.
 - About window with the 400 px raccoon artwork, tagline and GitHub link (with icon).

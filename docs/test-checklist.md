@@ -37,6 +37,10 @@ Run against a build from `src/raccoonwatch/bin/Debug/net10.0-windows/raccoonwatc
 - [ ] Start a process from the tray submenu; status becomes Starting then Running with PID/uptime.
 - [ ] Stop it; status becomes Stopped and PID is cleared.
 - [ ] Restart it; output shows a `--- restarted at … ---` separator.
+- [ ] Manage Processes' `Update` runs the selected process's update command; the button is
+      disabled when the process has no update command.
+- [ ] Manage Processes' `Upgrade` stops the process, runs the update command and starts it
+      again; a failing update leaves the process stopped and reports the exit code.
 - [ ] Start All respects start order; Stop All stops in reverse order.
 - [ ] Kill a process externally via Task Manager; within one poll interval the tray shows Exited with exit code.
 - [ ] Launch a script that exits with a non-zero code immediately; status becomes Failed with an error.

@@ -83,23 +83,23 @@ Per-process submenu (example for Running):
 
 ## 4. Manage Processes form
 
-Modeless window, resizable, minimum 900×520. Toolbar buttons; DataGridView with
+Modeless window, resizable, minimum 1100×420. Toolbar buttons; DataGridView with
 double-buffered, alternating row colors.
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Manage Processes                                    _ □ X    │
-├──────────────────────────────────────────────────────────────┤
-│ [Add…] [Edit…] [Delete] [Start] [Stop] [Restart] [View Output]│
-├──────────────────────────────────────────────────────────────┤
-│ Status │ Name        │ Type │ Command / Arguments │ Order│Auto│
-│ ● Run  │ API server  │ Exe  │ C:\tools\api.exe... │  1   │ ✓  │
-│ ○ Stop │ Backup job  │ Cmd  │ C:\scripts\backup.. │  2   │    │
-│ ✖ Fail │ Worker      │ PS1  │ C:\scripts\worker.. │  3   │ ✓  │
-├──────────────────────────────────────────────────────────────┤
-│ Tip: double-click a row to edit. Changes are saved on OK.    │
-│                                        [Close]  [Apply] [OK] │
-└──────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────┐
+│ Manage Processes                                               _ □ X      │
+├───────────────────────────────────────────────────────────────────────────┤
+│ [Add…] [Edit…] [Delete] [Start] [Stop] [Restart] [Update] [Upgrade]       │
+│ [View Output] [Close]                                                     │
+├───────────────────────────────────────────────────────────────────────────┤
+│ Status │ Name        │ Type │ Command / Arguments │ Order│ Auto           │
+│ ● Run  │ API server  │ Exe  │ C:\tools\api.exe... │  1   │ ✓              │
+│ ○ Stop │ Backup job  │ Cmd  │ C:\scripts\backup.. │  2   │                │
+│ ✖ Fail │ Worker      │ PS1  │ C:\scripts\worker.. │  3   │ ✓              │
+├───────────────────────────────────────────────────────────────────────────┤
+│ Tip: double-click a row to view output.                                   │
+└───────────────────────────────────────────────────────────────────────────┘
 ```
 
 - Editable fields/flags are only in the Add/Edit dialog; the grid is read-only except
@@ -107,6 +107,9 @@ double-buffered, alternating row colors.
 - "Auto" column reflects `AutoStartOnLaunch`.
 - Live status column updates from `IProcessManager.StateChanged`.
 - Delete asks: `Delete "Backup job"? It is currently running and will be stopped.`
+- `Update` runs the selected process's configured update command. `Upgrade` stops the
+  process, runs the update command and starts it again. Both are disabled when the
+  selected process has no update command configured.
 - Add/Edit/Delete and reordering are persisted immediately through `ISettingsService`;
   there is no separate unsaved-state buffer. Closing the window hides it; application
   exit is handled from the tray menu.

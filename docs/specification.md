@@ -82,6 +82,11 @@ processes it started itself.
 - FR-3.5 Stop All stops all running processes in descending start order.
 - FR-3.6 A start attempt that fails (missing file, launch exception, immediate exit)
   is recorded as `Failed` with an error message and surfaces a notification.
+- FR-3.7 Update runs the process's configured update command and arguments. The action
+  is unavailable when no update command is configured.
+- FR-3.8 Upgrade = stop followed by update and start: the process is stopped, its update
+  command runs to completion, and it is started again. If the update command fails, the
+  process is left stopped and the failure is reported.
 
 ### FR-4 — Status tracking
 

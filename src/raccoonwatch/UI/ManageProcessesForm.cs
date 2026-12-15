@@ -13,6 +13,8 @@ public sealed class ManageProcessesForm : Form
     private readonly ISettingsService _settings;
     private readonly IProcessManager _processes;
     private readonly Action<Guid> _showOutput;
+    private Button _updateButton = null!;
+    private Button _upgradeButton = null!;
     private readonly DataGridView _grid = new()
     {
         Dock = DockStyle.Fill,
@@ -38,8 +40,8 @@ public sealed class ManageProcessesForm : Form
         Text = "raccoonwatch — Manage Processes";
         Icon = AppIcon.Create();
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new System.Drawing.Size(820, 420);
-        Size = new System.Drawing.Size(980, 520);
+        MinimumSize = new System.Drawing.Size(1100, 420);
+        Size = new System.Drawing.Size(1180, 520);
 
         BuildUi();
         RefreshGrid();
@@ -106,6 +108,7 @@ public sealed class ManageProcessesForm : Form
             Width = 60
         });
         _grid.CellDoubleClick += (_, _) => ViewSelectedOutput();
+        _grid.SelectionChanged += (_, _) => UpdateActionButtonsState();
         _grid.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Delete)
@@ -129,6 +132,10 @@ public sealed class ManageProcessesForm : Form
         };
         buttonPanel.Controls.Add(CreateButton("Close", 80, (_, _) => Hide()));
         buttonPanel.Controls.Add(CreateButton("View Output", 110, (_, _) => ViewSelectedOutput()));
+        _upgradeButton = CreateButton("Upgrade", 85, (_, _) => _ = UpgradeSelectedAsync());
+        buttonPanel.Controls.Add(_upgradeButton);
+        _updateButton = CreateButton("Update", 80, (_, _) => _ = UpdateSelectedAsync());
+        buttonPanel.Controls.Add(_updateButton);
         buttonPanel.Controls.Add(CreateButton("Restart", 80, (_, _) => _ = RestartSelectedAsync()));
         buttonPanel.Controls.Add(CreateButton("Stop", 70, (_, _) => _ = StopSelectedAsync()));
         buttonPanel.Controls.Add(CreateButton("Start", 70, (_, _) => _ = StartSelectedAsync()));
@@ -182,6 +189,89 @@ public sealed class ManageProcessesForm : Form
         {
             await ExecuteAsync(() => _processes.RestartAsync(definition));
         }
+    }
+
+    private async Task UpdateSelectedAsync()
+    {
+        var definition = FindSelectedDefinition();
+        if (definition is null || !EnsureUpdateConfigured(definition))
+        {
+            return;
+        }
+
+        await RunUpdateCommandAsync(definition);
+    }
+
+    private async Task UpgradeSelectedAsync()
+    {
+        var definition = FindSelectedDefinition();
+        if (definition is null || !EnsureUpdateConfigured(definition))
+        {
+            return;
+        }
+
+        var stop = await _processes.StopAsync(definition.Id);
+        if (!stop.Success)
+        {
+            ShowError(stop.Error ?? "Could not stop the process.");
+            return;
+        }
+
+        if (!await RunUpdateCommandAsync(definition))
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => _processes.StartAsync(definition));
+    }
+
+    private bool EnsureUpdateConfigured(ProcessDefinition definition)
+    {
+        if (!string.IsNullOrWhiteSpace(definition.UpdateCommandPath))
+        {
+            return true;
+        }
+
+        MessageBox.Show(
+            $"No update command is configured for '{definition.DisplayName}'.",
+            "raccoonwatch",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+        return false;
+    }
+
+    private async Task<bool> RunUpdateCommandAsync(ProcessDefinition definition)
+    {
+        try
+        {
+            using var process = UpdateCommandLauncher.Launch(
+                definition.UpdateCommandPath, definition.UpdateArguments);
+            await process.WaitForExitAsync();
+
+            if (process.ExitCode == 0)
+            {
+                return true;
+            }
+
+            ShowError($"Update command exited with code {process.ExitCode}.");
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Could not run the update command: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static void ShowError(string message) =>
+        MessageBox.Show(message, "raccoonwatch", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    private void UpdateActionButtonsState()
+    {
+        var configured = FindSelectedDefinition() is { } definition &&
+                         !string.IsNullOrWhiteSpace(definition.UpdateCommandPath);
+        _updateButton.Enabled = configured;
+        _upgradeButton.Enabled = configured;
     }
 
     private void ViewSelectedOutput()
@@ -350,6 +440,8 @@ public sealed class ManageProcessesForm : Form
                 _grid.CurrentCell = row.Cells[0];
             }
         }
+
+        UpdateActionButtonsState();
     }
 
     private void OnStateChanged(object? sender, ProcessStateChangedEventArgs e) => RefreshOnUiThread();
